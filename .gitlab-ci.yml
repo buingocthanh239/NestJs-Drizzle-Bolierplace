@@ -1,0 +1,61 @@
+#iKame CI-CD Template
+
+variables:
+  ECR_REPO: 'card-identifier/be'
+  ECR_REGION_DEV: 'us-east-1'
+  EC2_REGION_DEV: 'us-east-1'
+  ECR_REGISTRY_DEV: '762871078113.dkr.ecr.us-east-1.amazonaws.com'
+  ECR_REGISTRY_PRODUCTION: '762871078113.dkr.ecr.us-east-1.amazonaws.com'
+  ECR_REGION_PRODUCTION: 'us-east-1'
+  ECS_REGION_PRODUCTION: 'us-east-1'
+  ECS_CLUSTER_PRODUCTION: 'card-identifier'
+  ECS_SERVICE: 'card-identifier-be-service-xbex00he'
+  ECS_TASK_DEFINITION: 'card-identifier-be'
+
+  DOCKER_DEPLOY_DEV_SCRIPT: |
+    aws ecr get-login-password --region $EC2_REGION_DEV | docker login --username AWS --password-stdin $ECR_REGISTRY_DEV
+    docker build --platform=linux/amd64 -t $ECR_REPO .
+    docker tag $ECR_REPO:latest $ECR_REGISTRY_DEV/$ECR_REPO:dev
+    docker push $ECR_REGISTRY_DEV/$ECR_REPO:dev
+
+  DOCKER_DEPLOY_SCRIPT: |
+    aws ecr get-login-password --region $ECR_REGION_PRODUCTION | docker login --username AWS --password-stdin $ECR_REGISTRY_PRODUCTION
+    docker build --platform=linux/arm64 -t $ECR_REPO .
+    docker tag $ECR_REPO:latest $ECR_REGISTRY_PRODUCTION/$ECR_REPO:$CI_COMMIT_TAG
+    docker push $ECR_REGISTRY_PRODUCTION/$ECR_REPO:$CI_COMMIT_TAG
+
+  DOCKER_CLEANUP_SCRIPT: |
+    docker rmi $ECR_REGISTRY_DEV/$ECR_REPO:dev || true
+    docker rmi $ECR_REGISTRY_PRODUCTION/$ECR_REPO:$CI_COMMIT_TAG || true
+
+include:
+  - project: 'begamob/template/backend/base-build-cicd'
+    ref: develop
+    file: '/ci-templates/backend-build-template.yml'
+  - project: 'begamob/template/backend/base-build-cicd'
+    ref: develop
+    file: 'ci-templates/ec2-deploy-template.yml'
+  - project: 'begamob/template/backend/base-build-cicd'
+    ref: develop
+    file: 'ci-templates/ecs-deploy-template.yml'
+
+# ── Deploy (EC2 via SSH) ─────────────────────────────────────────────────────
+
+deploy-dev:
+  extends: .ec2-deploy-base
+  variables:
+    EC2_HOST: '${DEV_USER}@${DEV_SERVER}'
+    EC2_HOST_DEV: '${DEV_USER}@${DEV_SERVER}'
+    EC2_REGION: '${EC2_REGION_DEV}'
+    ECR_REGISTRY: '${ECR_REGISTRY_DEV}'
+    IMAGE_TAG: 'dev'
+
+# ── Deploy (ECS) ─────────────────────────────────────────────────────────────
+
+deploy-production:
+  extends: .ecs-deploy-base
+  variables:
+    ECS_SERVICE: '${ECS_SERVICE}'
+    ECS_TASK_DEFINITION: 'card-identifier'
+    ECS_SKIP_WAIT: 'true'
+    NEW_IMAGE_URI: '$ECR_REGISTRY_PRODUCTION/$ECR_REPO:$CI_COMMIT_TAG'

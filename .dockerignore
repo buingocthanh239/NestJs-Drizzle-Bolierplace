@@ -1,0 +1,82 @@
+# Dependencies
+node_modules
+.yarn
+
+# Build output
+dist
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Uploaded files
+files
+uploads
+
+# Git
+.git
+.gitignore
+.gitlab
+.gitlab-ci.yml
+
+# Git hooks
+.husky
+
+# Test
+test
+coverage
+**/*.spec.ts
+**/*.e2e-spec.ts
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Editor / IDE
+.vscode
+.idea
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# CI/CD
+.github
+
+# Linting / Formatting
+.eslintignore
+.eslintrc.js
+.prettierignore
+.prettierrc
+
+# Docs
+*.md
+LICENSE
+
+# Misc
+.versionrc.json
+commitlint.config.js
+sonar-project.properties
+
+# Docker
+Dockerfile*
+docker-compose*.yml
+.dockerignore
+
+# Scripts
+scripts
+
+# Claude AI
+.claude
+
+# Drizzle CLI config (dev-only, not needed in container)
+drizzle.config.ts
+drizzle.config.js
+drizzle.config.js.map
+drizzle.config.d.ts
